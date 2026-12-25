@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Void SNI Finder</title>
+  <style>
+    :root {
+      --bg: #090a0d; --surface: #111318; --card: #151820; --card-hi: #1b1f29;
+      --border: #252a36; --text: #f1f5f9; --silver: #cbd5e1; --muted: #8b95a7;
+      --accent: #e2e8f0; --ice: #7dd3fc; --ok: #4ade80; --ok-dim: rgba(74,222,128,0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+    }
+    .mono { font-family: ui-monospace, Consolas, monospace; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+    .mark {
+      width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #e2e8f0, #64748b); color: #090a0d; font-weight: 900;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+    }
+    .tab.active { background: var(--card-hi); color: var(--text); border-color: var(--border); }
+    main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+    .view { display: none; } .view.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 12px; font-size: 14.5px; color: var(--silver); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 12.5px;
+    }
+    .btn {
+      background: var(--card-hi); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 13px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--ice); }
+    .btn-primary { background: var(--accent); color: #090a0d; border-color: var(--accent); font-weight: 800; }
+    .btn-sm { padding: 4px 9px; font-size: 11px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--silver);
+    }
+    .chip.ok { border-color: rgba(74,222,128,0.4); background: var(--ok-dim); color: var(--ok); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: right; padding: 9px 7px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; }
+    pre {
+      background: #07080b; color: var(--accent); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; overflow: auto; direction: ltr; text-align: left;
+      font-size: 11.5px; max-height: 280px; margin: 10px 0 0;
+    }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: var(--card-hi); color: #fff; border: 1px solid rgba(125,211,252,0.4);
+      border-radius: 999px; padding: 8px 16px; font-size: 12px; opacity: 0; pointer-events: none; transition: 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">VS</div>
+      <span>Void SNI Finder</span>
+      <span class="chip mono">v1.0.0 • Pure Rust</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-v="scan" onclick="go('scan')">اسکنر و امتیازدهی</button>
+      <button class="tab" data-v="spoof" onclick="go('spoof')">اسپوفینگ دیتا</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="v-scan" class="view active">
+      <div class="card">
+        <h2>اسکنر Cloudflare (IPv4 / IPv6 / همسایه /24)، SNI Finder و امتیازدهی A–F</h2>
+        <div class="row" style="margin-bottom:10px">
+          <input id="count" type="number" value="15" min="1" max="200" style="width:85px" title="تعداد" />
+          <input id="threads" type="number" value="8" min="1" max="64" style="width:85px" title="ترد" />
+          <input id="port" type="number" value="443" min="1" max="65535" style="width:85px" title="پورت" />
+          <input id="sni" value="www.cloudflare.com" placeholder="SNI تست TLS" style="flex:1;min-width:170px" dir="ltr" />
+          <input id="target" value="1.1.1.1:443" placeholder="هدف SNI / IP همسایه" style="flex:1;min-width:170px" dir="ltr" />
+        </div>
+        <div class="row" style="margin-bottom:10px">
+          <label class="chip" style="cursor:pointer"><input id="frag" type="checkbox" checked /> Anti-DPI Fragment</label>
+          <label class="chip" style="cursor:pointer"><input id="gentle" type="checkbox" /> حالت ملایم (Gentle)</label>
+          <label class="chip" style="cursor:pointer"><input id="tcpOnly" type="checkbox" /> فقط TCP</label>
+          <button class="btn btn-primary" onclick="runScan('v4')">اسکن IPv4</button>
+          <button class="btn" onclick="runScan('v6')">اسکن IPv6</button>
+          <button class="btn" onclick="runScan('neighbors')">همسایه /24</button>
+          <button class="btn" onclick="runScan('sni')">SNI Finder</button>
+          <button class="btn" onclick="runScore()">امتیازدهی A–F</button>
+          <button class="btn btn-sm" onclick="copyHealthy()">کپی سالم‌ها</button>
+        </div>
+        <div id="status" style="font-size:12px;color:var(--ice)">آماده.</div>
+      </div>
+
+      <div class="card">
+        <h2>نتایج</h2>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>#</th><th>آدرس / SNI</th><th>وضعیت / رتبه</th><th>RTT</th><th>جزئیات / دلیل</th></tr></thead>
+            <tbody id="tbody"><tr><td colspan="5" style="color:var(--muted)">هنوز اسکنی اجرا نشده.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-spoof" class="view">
+      <div class="card">
+        <h2>اسپوفینگ دیتا و شبیه‌سازی پروتکل (Wrap / Unwrap واقعی)</h2>
+        <div class="row" style="margin-bottom:10px">
+          <select id="spProfile">
+            <option value="http-post">HTTP/1.1 POST (nginx)</option>
+            <option value="dns-tcp">DNS-over-TCP (12B header)</option>
+            <option value="tls-appdata" selected>TLS AppData (0x17 0x03 0x03)</option>
+            <option value="entropy-pad">Entropy Padding</option>
+            <option value="sni-decoy-hello">Decoy TLS ClientHello + AppData</option>
+          </select>
+          <input id="spSni" value="www.cloudflare.com" placeholder="SNI / Host" style="flex:1;min-width:160px" dir="ltr" />
+          <input id="spPad" type="number" value="24" min="0" max="512" style="width:85px" />
+          <input id="spText" value="void-sni-finder-ping" placeholder="دیتای نمونه" style="flex:1;min-width:160px" dir="ltr" />
+          <button class="btn btn-primary" onclick="runSpoof()">تست Wrap / Unwrap</button>
+        </div>
+        <div id="spSum" style="font-size:12px;color:var(--ice)">آماده.</div>
+        <pre id="spHex" class="mono">هنوز تستی اجرا نشده.</pre>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script>
+    let lastRows = [];
+    const go = v => {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+      document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'v-' + v));
+    };
+    const toast = m => {
+      const t = document.getElementById('toast');
+      t.textContent = m; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    };
+    async function runScan(kind) {
+      const st = document.getElementById('status');
+      const count = document.getElementById('count').value || 15;
+      const threads = document.getElementById('threads').value || 8;
+      const port = document.getElementById('port').value || 443;
+      const sni = encodeURIComponent(document.getElementById('sni').value.trim() || 'www.cloudflare.com');
+      const target = document.getElementById('target').value.trim() || '1.1.1.1:443';
+      const frag = document.getElementById('frag').checked ? '&fragment=1' : '';
+      const gentle = document.getElementById('gentle').checked ? '&gentle=1' : '';
+      const tcpOnly = document.getElementById('tcpOnly').checked ? '&tcp_only=1' : '';
+      let url = '';
+      if (kind === 'v4') url = `/api/scan/v4?count=${count}&threads=${threads}&port=${port}&sni=${sni}${frag}${gentle}${tcpOnly}`;
+      else if (kind === 'v6') url = `/api/scan/v6?count=${count}&threads=${threads}&port=${port}&sni=${sni}${frag}${gentle}${tcpOnly}`;
+      else if (kind === 'neighbors') url = `/api/scan/neighbors?ip=${encodeURIComponent(target.split(':')[0])}&count=${count}&threads=${threads}&port=${port}&sni=${sni}${frag}${gentle}${tcpOnly}`;
+      else url = `/api/scan/sni?target=${encodeURIComponent(target)}&threads=${threads}${frag}${gentle}`;
+      st.textContent = 'در حال اسکن موازی...';
+      const rows = await fetch(url).then(r => r.json());
+      lastRows = Array.isArray(rows) ? rows : [];
+      const ok = lastRows.filter(r => r.ok).length;
+      st.textContent = `انجام شد: ${ok} سالم از ${lastRows.length} مورد.`;
+      document.getElementById('tbody').innerHTML = lastRows.map((r, i) => `
+        <tr>
+          <td class="mono">${i + 1}</td>
+          <td class="mono" dir="ltr" style="text-align:left">${r.target}</td>
+          <td><span class="chip ${r.ok ? 'ok' : ''}">${r.ok ? 'OK' : 'FAIL'}</span></td>
+          <td class="mono">${r.ok ? r.rtt_ms.toFixed(1) + ' ms' : '-'}</td>
+          <td class="mono" style="color:var(--muted)">${r.detail || '-'}</td>
+        </tr>`).join('');
+    }
+    async function runScore() {
+      const st = document.getElementById('status');
+      const target = document.getElementById('target').value.trim() || '1.1.1.1:443';
+      const threads = document.getElementById('threads').value || 8;
+      const frag = document.getElementById('frag').checked ? '&fragment=1' : '';
+      st.textContent = 'در حال امتیازدهی A–F...';
+      const rows = await fetch(`/api/reality/score?target=${encodeURIComponent(target)}&probes=2&threads=${threads}${frag}`).then(r => r.json());
+      lastRows = rows.map(r => ({ target: r.sni, ok: r.bucket === 'USE' }));
+      st.textContent = `انجام شد: ${rows.filter(r => r.bucket === 'USE').length} دامنه در گروه USE.`;
+      document.getElementById('tbody').innerHTML = rows.map((r, i) => `
+        <tr>
+          <td class="mono">${i + 1}</td>
+          <td class="mono" dir="ltr" style="text-align:left">${r.sni}</td>
+          <td><span class="chip ${r.bucket === 'USE' ? 'ok' : ''}">${r.grade} • ${r.bucket}</span></td>
+          <td class="mono">${r.eligible ? r.avg_rtt_ms.toFixed(1) + ' ms' : '-'}</td>
+          <td style="font-size:11.5px;color:var(--muted)">${r.reason} <button class="btn btn-sm" style="margin-right:6px" onclick="copyCfg('${r.sni}')">realitySettings</button></td>
+        </tr>`).join('');
+    }
+    async function copyHealthy() {
+      const lines = lastRows.filter(r => r.ok).map(r => r.target).join('\n');
+      if (!lines) return toast('مورد سالمی نیست.');
+      await navigator.clipboard.writeText(lines); toast('کپی شد.');
+    }
+    async function copyCfg(sni) {
+      await navigator.clipboard.writeText(`{"show":false,"dest":"${sni}:443","xver":0,"serverNames":["${sni}"],"privateKey":"<YOUR_PRIVATE_KEY>","shortIds":[""]}`);
+      toast(`realitySettings برای ${sni} کپی شد.`);
+    }
+    async function runSpoof() {
+      const p = encodeURIComponent(document.getElementById('spProfile').value);
+      const s = encodeURIComponent(document.getElementById('spSni').value.trim() || 'www.cloudflare.com');
+      const pad = document.getElementById('spPad').value || 24;
+      const t = encodeURIComponent(document.getElementById('spText').value || 'void-sni-finder-ping');
+      const d = await fetch(`/api/spoof/preview?profile=${p}&sni=${s}&pad=${pad}&text=${t}`).then(r => r.json());
+      document.getElementById('spSum').textContent = `پروفایل: ${d.profile} | خام: ${d.raw_bytes}B | روی سیم: ${d.wire_bytes}B | سربار: +${d.overhead_bytes}B | بازیابی دقیق: ${d.verified ? 'OK' : 'FAIL'}`;
+      document.getElementById('spHex').textContent = `HEX:\n${d.hex_preview}\n\nASCII:\n${d.ascii_preview}`;
+    }
+  </script>
+</body>
+</html>
